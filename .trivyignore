@@ -1,0 +1,3 @@
+# setuptools n'est pas installé dans l'image (PkgPath = null)
+# CVE remontée uniquement via le SBOM tiers de l'image de base python:3.13-alpine
+CVE-2025-47273

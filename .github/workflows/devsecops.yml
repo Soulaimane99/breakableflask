@@ -4,16 +4,47 @@ jobs:
   Dependances:
     runs-on: ubuntu-latest
     steps:
+      - name: Recuperation du code
+        uses: actions/checkout@v4
       - name: Dependances
         run: |
-          echo "ecrire ici le scrypt de contrôle des dépendances"
+          docker run --rm \
+            -v "$PWD":/project:ro \
+            aquasec/trivy:latest fs \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            /project/requirements.txt
+
   Dockerfile:
     runs-on: ubuntu-latest
     needs: Dependances
     steps:
+      - name: Recuperation du code
+        uses: actions/checkout@v4
       - name: Test Dockerfile
         run: |
-          echo "ecrire ici le scrypt de contrôle du Dockerfile"
+          docker run --rm \
+            -v "$PWD":/project:ro \
+            aquasec/trivy:latest config \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            /project
+      - name: Build de l'image
+        run: |
+          docker build -t breakableflask:${{ github.sha }} .
+      - name: Scan de l'image
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/.trivyignore":/.trivyignore:ro \
+            aquasec/trivy:latest image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignorefile /.trivyignore \
+            --exit-code 1 \
+            breakableflask:${{ github.sha }}
+
   Deploy:
     runs-on: ubuntu-latest
     needs: Dockerfile
